@@ -162,7 +162,7 @@ std::string GameRoom::GetGameStateJson(const std::string& playerId) {
         oss << "],";
         
         if (m_gameState == GameState::Finished) {
-            PlayerColor winner = m_gomoku->GetWinner();
+            PlayerColor winner = PieceToPlayerColor(m_gomoku->GetWinner());
             oss << "\"winner\": \"" << ColorToString(winner) << "\",";
         }
     }
@@ -176,9 +176,17 @@ std::string GameRoom::GetGameStateJson(const std::string& playerId) {
     return result;
 }
 
+PlayerColor PieceToPlayerColor(Piece piece) {
+    switch (piece) {
+        case Piece::Black: return PlayerColor::Black;
+        case Piece::White: return PlayerColor::White;
+        default: return PlayerColor::None;
+    }
+}
+
 PlayerColor GameRoom::GetCurrentTurn() {
     if (!m_gomoku) return PlayerColor::None;
-    return (m_gomoku->GetCurrentPlayer() == Piece::Black) ? PlayerColor::Black : PlayerColor::White;
+    return PieceToPlayerColor(m_gomoku->GetCurrentPlayer());
 }
 
 std::string GameRoom::ColorToString(PlayerColor color) {
