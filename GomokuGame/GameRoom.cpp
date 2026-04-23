@@ -1,8 +1,9 @@
-
 #include "GameRoom.h"
 #include <sstream>
 #include <random>
 #include <chrono>
+
+PlayerColor PieceToPlayerColor(Piece piece);
 
 GameRoom::GameRoom(int roomId) 
     : m_roomId(roomId), m_playerCount(0), m_gameState(GameState::Waiting), m_gomoku(nullptr) {
