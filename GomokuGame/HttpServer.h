@@ -1,10 +1,10 @@
-
 #pragma once
 #include <WinSock2.h>
 #include <string>
 #include <map>
 #include <thread>
 #include <mutex>
+#include <vector>
 
 class HttpServer {
 public:

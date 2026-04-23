@@ -1,12 +1,52 @@
-
 #include "HttpServer.h"
 #include "GameRoom.h"
 #include <iostream>
 #include <sstream>
 #include <fstream>
 #include <regex>
+#include <Windows.h>
 
 #pragma comment(lib, "ws2_32.lib")
+
+std::vector<std::string> GetBasePaths() {
+    std::vector<std::string> paths;
+    
+    char buffer[MAX_PATH];
+    GetModuleFileNameA(NULL, buffer, MAX_PATH);
+    std::string exePath(buffer);
+    size_t lastSlash = exePath.find_last_of("\\/");
+    if (lastSlash != std::string::npos) {
+        std::string exeDir = exePath.substr(0, lastSlash);
+        paths.push_back(exeDir + "\\www");
+        paths.push_back(exeDir + "\\..\\www");
+        paths.push_back(exeDir + "\\..\\..\\www");
+    }
+    
+    paths.push_back("www");
+    paths.push_back("..\\www");
+    paths.push_back("..\\..\\www");
+    
+    return paths;
+}
+
+bool FileExists(const std::string& path) {
+    std::ifstream file(path);
+    return file.good();
+}
+
+std::string FindWwwPath() {
+    std::vector<std::string> paths = GetBasePaths();
+    for (const auto& path : paths) {
+        std::string testPath = path + "\\index.html";
+        if (FileExists(testPath)) {
+            std::cout << "Found www directory at: " << path << std::endl;
+            return path;
+        }
+    }
+    return "www";
+}
+
+static std::string g_wwwPath = "";
 
 HttpServer::HttpServer(int port) : m_port(port), m_serverSocket(INVALID_SOCKET), m_running(false) {
 }
@@ -16,6 +56,9 @@ HttpServer::~HttpServer() {
 }
 
 bool HttpServer::Start() {
+    g_wwwPath = FindWwwPath();
+    std::cout << "WWW path: " << g_wwwPath << std::endl;
+    
     WSADATA wsaData;
     int result = WSAStartup(MAKEWORD(2, 2), &wsaData);
     if (result != 0) {
@@ -255,12 +298,25 @@ std::string HttpServer::GetContentType(const std::string& path) {
     return "text/plain";
 }
 
+std::string NormalizePath(const std::string& path) {
+    std::string result = path;
+    for (size_t i = 0; i < result.length(); i++) {
+        if (result[i] == '/') {
+            result[i] = '\\';
+        }
+    }
+    return result;
+}
+
 std::string HttpServer::GetFileContent(const std::string& path) {
-    std::string basePath = "www";
-    std::string filePath = basePath + path;
+    std::string basePath = g_wwwPath.empty() ? "www" : g_wwwPath;
+    std::string filePath = basePath + NormalizePath(path);
+    
+    std::cout << "Trying to open: " << filePath << std::endl;
     
     std::ifstream file(filePath, std::ios::binary);
     if (!file.is_open()) {
+        std::cerr << "Failed to open: " << filePath << std::endl;
         return "";
     }
     
