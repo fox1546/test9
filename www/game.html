@@ -1,0 +1,649 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋游戏 - 房间</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+        
+        .game-panel {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+        }
+        
+        .info-panel {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            width: 250px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 28px;
+            text-align: center;
+        }
+        
+        .status-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .status-box h3 {
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .status-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .waiting {
+            color: #f39c12;
+        }
+        
+        .playing {
+            color: #27ae60;
+        }
+        
+        .finished {
+            color: #e74c3c;
+        }
+        
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .stone-indicator {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .stone-black {
+            background: radial-gradient(circle at 30% 30%, #555, #000);
+            box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .stone-white {
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd);
+            box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            border: 1px solid #ccc;
+        }
+        
+        .board-container {
+            position: relative;
+            width: 570px;
+            height: 570px;
+            background: #dcb35c;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .board {
+            width: 540px;
+            height: 540px;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .grid-line {
+            position: absolute;
+            background: #8b4513;
+        }
+        
+        .grid-horizontal {
+            width: 100%;
+            height: 1px;
+        }
+        
+        .grid-vertical {
+            width: 1px;
+            height: 100%;
+        }
+        
+        .star-point {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #8b4513;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .stone {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            transition: transform 0.1s;
+        }
+        
+        .stone.black {
+            background: radial-gradient(circle at 30% 30%, #555, #000);
+            box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .stone.white {
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd);
+            box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            border: 1px solid #ccc;
+        }
+        
+        .stone.last-move::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background: #e74c3c;
+            border-radius: 50%;
+        }
+        
+        .hover-stone {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            opacity: 0.5;
+            pointer-events: none;
+            display: none;
+        }
+        
+        .hover-stone.black {
+            background: radial-gradient(circle at 30% 30%, #555, #000);
+        }
+        
+        .hover-stone.white {
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd);
+            border: 1px solid #ccc;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn.secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content h2 {
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+        
+        .modal-content p {
+            font-size: 20px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .winner-text {
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .turn-indicator {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .turn-indicator h3 {
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .turn-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .info-panel {
+                width: 100%;
+                max-width: 570px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-panel">
+            <h1>五子棋</h1>
+            <div class="board-container">
+                <div class="board" id="board">
+                    <div class="hover-stone" id="hoverStone"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <div class="status-box">
+                <h3>房间号</h3>
+                <div class="status-value" id="roomIdDisplay">--</div>
+            </div>
+            
+            <div class="status-box">
+                <h3>游戏状态</h3>
+                <div class="status-value" id="gameState">--</div>
+            </div>
+            
+            <div class="player-info">
+                <div class="stone-indicator stone-black"></div>
+                <span>黑棋先手</span>
+            </div>
+            
+            <div class="player-info">
+                <div class="stone-indicator stone-white"></div>
+                <span>白棋后手</span>
+            </div>
+            
+            <div class="player-info">
+                <div class="stone-indicator" id="myColorIndicator" style="border: 2px dashed #999;"></div>
+                <span>你的棋子：<span id="myColorText">等待分配</span></span>
+            </div>
+            
+            <div class="turn-indicator">
+                <h3>当前回合</h3>
+                <div class="turn-display" id="turnDisplay">
+                    <span>等待游戏开始</span>
+                </div>
+            </div>
+            
+            <button class="btn" id="leaveBtn">离开房间</button>
+        </div>
+    </div>
+    
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2>游戏结束</h2>
+            <p class="winner-text" id="winnerText"></p>
+            <button class="btn" id="backBtn">返回房间选择</button>
+        </div>
+    </div>
+    
+    <script>
+        const BOARD_SIZE = 15;
+        const CELL_SIZE = 36;
+        const PADDING = 18;
+        
+        const playerId = sessionStorage.getItem('playerId');
+        const roomId = parseInt(sessionStorage.getItem('roomId'));
+        
+        if (!playerId || !roomId) {
+            window.location.href = '/index.html';
+        }
+        
+        let gameState = 'waiting';
+        let myColor = 'none';
+        let currentTurn = 'none';
+        let lastMoveX = -1;
+        let lastMoveY = -1;
+        let pollInterval = null;
+        let isMyTurn = false;
+        
+        const boardElement = document.getElementById('board');
+        const hoverStone = document.getElementById('hoverStone');
+        
+        function initBoard() {
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                const hLine = document.createElement('div');
+                hLine.className = 'grid-line grid-horizontal';
+                hLine.style.top = (PADDING + i * CELL_SIZE) + 'px';
+                boardElement.appendChild(hLine);
+                
+                const vLine = document.createElement('div');
+                vLine.className = 'grid-line grid-vertical';
+                vLine.style.left = (PADDING + i * CELL_SIZE) + 'px';
+                boardElement.appendChild(vLine);
+            }
+            
+            const starPoints = [
+                [3, 3], [3, 7], [3, 11],
+                [7, 3], [7, 7], [7, 11],
+                [11, 3], [11, 7], [11, 11]
+            ];
+            
+            for (const [x, y] of starPoints) {
+                const star = document.createElement('div');
+                star.className = 'star-point';
+                star.style.left = (PADDING + x * CELL_SIZE) + 'px';
+                star.style.top = (PADDING + y * CELL_SIZE) + 'px';
+                boardElement.appendChild(star);
+            }
+        }
+        
+        function updateBoard(board) {
+            const existingStones = document.querySelectorAll('.stone');
+            existingStones.forEach(s => s.remove());
+            
+            for (let x = 0; x < BOARD_SIZE; x++) {
+                for (let y = 0; y < BOARD_SIZE; y++) {
+                    if (board[y][x] !== 0) {
+                        const stone = document.createElement('div');
+                        stone.className = 'stone ' + (board[y][x] === 1 ? 'black' : 'white');
+                        stone.style.left = (PADDING + x * CELL_SIZE) + 'px';
+                        stone.style.top = (PADDING + y * CELL_SIZE) + 'px';
+                        
+                        if (x === lastMoveX && y === lastMoveY) {
+                            stone.classList.add('last-move');
+                        }
+                        
+                        boardElement.appendChild(stone);
+                    }
+                }
+            }
+        }
+        
+        function updateUI(data) {
+            document.getElementById('roomIdDisplay').textContent = data.roomId;
+            
+            gameState = data.gameState;
+            const stateElement = document.getElementById('gameState');
+            
+            switch (gameState) {
+                case 'waiting':
+                    stateElement.textContent = '等待对手加入...';
+                    stateElement.className = 'status-value waiting';
+                    break;
+                case 'playing':
+                    stateElement.textContent = '游戏进行中';
+                    stateElement.className = 'status-value playing';
+                    break;
+                case 'finished':
+                    stateElement.textContent = '游戏已结束';
+                    stateElement.className = 'status-value finished';
+                    break;
+            }
+            
+            myColor = data.yourColor;
+            const colorIndicator = document.getElementById('myColorIndicator');
+            const colorText = document.getElementById('myColorText');
+            
+            if (myColor === 'black') {
+                colorIndicator.className = 'stone-indicator stone-black';
+                colorText.textContent = '黑棋';
+            } else if (myColor === 'white') {
+                colorIndicator.className = 'stone-indicator stone-white';
+                colorText.textContent = '白棋';
+            } else {
+                colorIndicator.className = 'stone-indicator';
+                colorIndicator.style.border = '2px dashed #999';
+                colorText.textContent = '等待分配';
+            }
+            
+            currentTurn = data.currentTurn || 'none';
+            isMyTurn = (currentTurn === myColor);
+            
+            const turnDisplay = document.getElementById('turnDisplay');
+            
+            if (gameState === 'waiting') {
+                turnDisplay.innerHTML = '<span>等待对手加入...</span>';
+            } else if (gameState === 'finished') {
+                turnDisplay.innerHTML = '<span style="color: #e74c3c;">游戏已结束</span>';
+            } else {
+                const turnColor = currentTurn === 'black' ? 'stone-black' : 'stone-white';
+                const turnName = currentTurn === 'black' ? '黑棋' : '白棋';
+                turnDisplay.innerHTML = `
+                    <div class="stone-indicator ${turnColor}"></div>
+                    <span>${turnName} ${isMyTurn ? '(你的回合)' : '(对手回合)'}</span>
+                `;
+            }
+            
+            hoverStone.className = 'hover-stone ' + (myColor === 'black' ? 'black' : 'white');
+            
+            if (data.board) {
+                updateBoard(data.board);
+            }
+            
+            if (data.winner) {
+                showGameOver(data.winner);
+            }
+        }
+        
+        function showGameOver(winner) {
+            const modal = document.getElementById('gameOverModal');
+            const winnerText = document.getElementById('winnerText');
+            
+            if (winner === myColor) {
+                winnerText.textContent = '恭喜你获胜！';
+            } else {
+                const winnerName = winner === 'black' ? '黑棋' : '白棋';
+                winnerText.textContent = winnerName + '获胜！';
+            }
+            
+            modal.classList.add('show');
+            
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+        }
+        
+        function getBoardPosition(e) {
+            const rect = boardElement.getBoundingClientRect();
+            const x = Math.round((e.clientX - rect.left - PADDING) / CELL_SIZE);
+            const y = Math.round((e.clientY - rect.top - PADDING) / CELL_SIZE);
+            
+            if (x >= 0 && x < BOARD_SIZE && y >= 0 && y < BOARD_SIZE) {
+                return { x, y };
+            }
+            return null;
+        }
+        
+        function updateHoverStone(e) {
+            if (gameState !== 'playing' || !isMyTurn) {
+                hoverStone.style.display = 'none';
+                return;
+            }
+            
+            const pos = getBoardPosition(e);
+            if (pos) {
+                hoverStone.style.left = (PADDING + pos.x * CELL_SIZE) + 'px';
+                hoverStone.style.top = (PADDING + pos.y * CELL_SIZE) + 'px';
+                hoverStone.style.display = 'block';
+            } else {
+                hoverStone.style.display = 'none';
+            }
+        }
+        
+        async function makeMove(x, y) {
+            if (gameState !== 'playing' || !isMyTurn) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/move', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        playerId: playerId,
+                        roomId: roomId,
+                        x: x,
+                        y: y
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    lastMoveX = x;
+                    lastMoveY = y;
+                    updateUI(data);
+                }
+            } catch (error) {
+                console.error('Error making move:', error);
+            }
+        }
+        
+        async function pollGameState() {
+            try {
+                const response = await fetch('/api/status', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        playerId: playerId,
+                        roomId: roomId
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    updateUI(data);
+                }
+            } catch (error) {
+                console.error('Error polling state:', error);
+            }
+        }
+        
+        async function leaveRoom() {
+            try {
+                await fetch('/api/leave', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        playerId: playerId,
+                        roomId: roomId
+                    })
+                });
+            } catch (error) {
+                console.error('Error leaving room:', error);
+            }
+            
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            
+            window.location.href = '/index.html';
+        }
+        
+        initBoard();
+        
+        boardElement.addEventListener('mousemove', updateHoverStone);
+        
+        boardElement.addEventListener('mouseleave', function() {
+            hoverStone.style.display = 'none';
+        });
+        
+        boardElement.addEventListener('click', function(e) {
+            const pos = getBoardPosition(e);
+            if (pos && gameState === 'playing' && isMyTurn) {
+                makeMove(pos.x, pos.y);
+            }
+        });
+        
+        document.getElementById('leaveBtn').addEventListener('click', leaveRoom);
+        
+        document.getElementById('backBtn').addEventListener('click', function() {
+            window.location.href = '/index.html';
+        });
+        
+        pollGameState();
+        pollInterval = setInterval(pollGameState, 500);
+    </script>
+</body>
+</html>
